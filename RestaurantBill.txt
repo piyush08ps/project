@@ -1,0 +1,54 @@
+
+========== RESTAURANT BILL ==========
+Burger  Quantity: 2  Amount: Rs. 160.00
+Subtotal: Rs. 160.00
+GST (5%): Rs. 8.00
+Grand Total: Rs. 168.00
+=====================================
+
+========== RESTAURANT BILL ==========
+Egg Curry  Quantity: 1  Amount: Rs. 120.00
+Egg Curry  Quantity: 10000000  Amount: Rs. 1200000000.00
+Subtotal: Rs. 1200000120.00
+GST (5%): Rs. 60000006.00
+Grand Total: Rs. 1260000126.00
+=====================================
+
+========== RESTAURANT BILL ==========
+Pizza  Quantity: 2  Amount: Rs. 300.00
+Subtotal: Rs. 300.00
+GST (5%): Rs. 15.00
+Grand Total: Rs. 315.00
+=====================================
+
+========== RESTAURANT BILL ==========
+Egg Curry Quantity: 2 Amount: Rs. 240.00
+Subtotal: Rs. 240.00
+GST (5%): Rs. 12.00
+Grand Total: Rs. 252.00
+=====================================
+
+========== TASTECRAFT BILL ==========
+Mutton Curry x 5 = Rs. 1250.00
+French Fries x 2 = Rs. 120.00
+Subtotal: Rs. 1370.00
+GST (5%): Rs. 68.50
+Grand Total: Rs. 1438.50
+=====================================
+
+========== TASTECRAFT BILL ==========
+Food ID: 3 | Burger x 4 = Rs. 320.00
+Food ID: 5 | Garlic Bread x 4 = Rs. 360.00
+Food ID: 1 | Pizza x 1 = Rs. 150.00
+Subtotal: Rs. 830.00
+GST (5%): Rs. 41.50
+Grand Total: Rs. 871.50
+=====================================
+
+========== TASTECRAFT BILL ==========
+Food ID: 5 | Garlic Bread x 2 = Rs. 180.00
+Food ID: 2 | Pasta x 2 = Rs. 240.00
+Subtotal: Rs. 420.00
+GST (5%): Rs. 21.00
+Grand Total: Rs. 441.00
+=====================================
