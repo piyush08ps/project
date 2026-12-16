@@ -52,3 +52,19 @@ Subtotal: Rs. 420.00
 GST (5%): Rs. 21.00
 Grand Total: Rs. 441.00
 =====================================
+
+========== TASTECRAFT BILL ==========
+Table No: 2 | Customer: krish (2 Guests) | Waiter: Rahul
+Food ID: 12 | Chicken Bhuna x 3 = Rs. 600.00
+Subtotal:     Rs. 600.00
+GST (5%):     Rs. 30.00
+Grand Total:  Rs. 630.00
+=====================================
+
+========== TASTECRAFT BILL ==========
+Table No: 4 | Customer: Piyush (4 Guests) | Waiter: Rahul
+Food ID: 2 | Pasta x 3 = Rs. 360.00
+Subtotal:     Rs. 360.00
+GST (5%):     Rs. 18.00
+Grand Total:  Rs. 378.00
+=====================================
