@@ -6,7 +6,7 @@
 #include <limits>
 using namespace std;
 
-// Helper function: galat input par infinite loop rokne ke liye
+
 int getValidInt() {
     int value;
     while (!(cin >> value)) {
