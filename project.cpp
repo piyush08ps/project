@@ -8,8 +8,19 @@
 
 using namespace std;
 
+<<<<<<< HEAD
 void clearInput() {
     cin.clear();
+=======
+
+int getValidInt() {
+    int value;
+    while (!(cin >> value)) {
+        cout << "Invalid input! Please enter a valid number: ";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+>>>>>>> f6533ea876d0e31d7f8c05bb2b208d0045b5a357
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
 }
 
