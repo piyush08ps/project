@@ -1,24 +1,19 @@
 #include <iostream>
 #include <fstream>
-#include <iomanip>
-#include <string>
 #include <vector>
+#include <string>
+#include <iomanip>
+#include <ctime>
 #include <limits>
+
 using namespace std;
 
-// Helper function: galat input par infinite loop rokne ke liye
-int getValidInt() {
-    int value;
-    while (!(cin >> value)) {
-        cout << "Invalid input! Please enter a valid number: ";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-    }
+void clearInput() {
+    cin.clear();
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
-    return value;
 }
 
-class Food {
+class MenuItem {
 private:
     int id;
     string name;
@@ -26,605 +21,433 @@ private:
     double price;
 
 public:
-    Food() : id(0), name(""), category(""), price(0.0) {}
-
-    Food(int i, string n, string c, double p)
+    MenuItem(int i = 0, string n = "", string c = "", double p = 0.0)
         : id(i), name(n), category(c), price(p) {}
 
     int getId() const { return id; }
     string getName() const { return name; }
     string getCategory() const { return category; }
     double getPrice() const { return price; }
-};
 
-class Table {
-private:
-    int tableNo;
-    int capacity;
-    bool isBooked;
-    string customerName;
-    int numCustomers;
-    string waiterName;
-
-public:
-    Table(int tNo, int cap)
-        : tableNo(tNo), capacity(cap), isBooked(false),
-          customerName(""), numCustomers(0), waiterName("") {}
-
-    int getTableNo() const { return tableNo; }
-    int getCapacity() const { return capacity; }
-    bool getIsBooked() const { return isBooked; }
-    string getCustomerName() const { return customerName; }
-    int getNumCustomers() const { return numCustomers; }
-    string getWaiterName() const { return waiterName; }
-
-    void book(const string& custName, int customers, const string& waiter) {
-        isBooked = true;
-        customerName = custName;
-        numCustomers = customers;
-        waiterName = waiter;
+    friend ostream& operator<<(ostream& out, const MenuItem& item) {
+        out << left << setw(5) << item.id
+            << setw(28) << item.name
+            << setw(15) << item.category
+            << "Rs. " << fixed << setprecision(2) << item.price;
+        return out;
     }
-
-    void release() {
-        isBooked = false;
-        customerName = "";
-        numCustomers = 0;
-        waiterName = "";
-    }
-};
-
-struct Waiter {
-    int id;
-    string name;
-    bool isBusy;
-
-    Waiter(int i, string n) : id(i), name(n), isBusy(false) {}
 };
 
 class OrderItem {
 private:
-    Food food;
+    MenuItem item;
     int quantity;
 
 public:
-    OrderItem() : quantity(0) {}
+    OrderItem(MenuItem m, int qty = 1) : item(m), quantity(qty) {}
 
-    OrderItem(Food f, int q) : food(f), quantity(q) {}
-
+    MenuItem getMenuItem() const { return item; }
     int getQuantity() const { return quantity; }
-    Food getFood() const { return food; }
-    double getAmount() const { return food.getPrice() * quantity; }
-
     void setQuantity(int q) { quantity = q; }
+    double getSubtotal() const { return item.getPrice() * quantity; }
 
-    friend double operator+(double total, const OrderItem& item) {
-        return total + item.getAmount();
+    OrderItem operator+(const OrderItem& other) const {
+        return OrderItem(this->item, this->quantity + other.quantity);
+    }
+
+    bool operator==(const OrderItem& other) const {
+        return this->item.getId() == other.item.getId();
     }
 };
 
-class Order {
+class Customer {
 private:
-    vector<OrderItem> items;
-    int tableNo;
-    string customerName;
-    int numCustomers;
-    string waiterName;
-
-    void printOrderTable() const {
-        cout << left << setw(10) << "Food ID"
-             << setw(20) << "Food Name"
-             << setw(10) << "Qty"
-             << setw(12) << "Price"
-             << "Amount\n";
-
-        for (const auto& item : items) {
-            Food f = item.getFood();
-            cout << left << setw(10) << f.getId()
-                 << setw(20) << f.getName()
-                 << setw(10) << item.getQuantity()
-                 << setw(12) << f.getPrice()
-                 << item.getAmount() << endl;
-        }
-    }
+    string name;
+    string contactNo;
 
 public:
-    Order() : tableNo(0), customerName(""), numCustomers(0), waiterName("") {}
+    Customer() : name(""), contactNo("") {}
 
-    void setBookingDetails(int tNo, const string& cName, int custCount, const string& wName) {
-        tableNo = tNo;
-        customerName = cName;
-        numCustomers = custCount;
-        waiterName = wName;
-    }
-
-    bool hasActiveTable() const { return tableNo != 0; }
-    int getTableNo() const { return tableNo; }
-    string getWaiterName() const { return waiterName; }
-
-    void addItem(const Food& f, int quantity) {
-        for (auto& item : items) {
-            if (item.getFood().getId() == f.getId()) {
-                item.setQuantity(item.getQuantity() + quantity);
-                cout << "Quantity updated successfully!\n";
-                return;
+    void registerCustomer() {
+        cout << "\n--- Customer Registration ---\n";
+        do {
+            cout << "Enter Customer Name: ";
+            getline(cin, name);
+            if (name.empty()) {
+                cout << "Name cannot be empty. Please try again.\n";
             }
-        }
+        } while (name.empty());
 
-        items.push_back(OrderItem(f, quantity));
-        cout << "Item added successfully!\n";
-    }
-
-    void displayOrder() const {
-        if (!hasActiveTable()) {
-            cout << "\nNo table booked yet.\n";
-            return;
-        }
-
-        cout << "\n========== CURRENT ORDER ==========\n";
-        cout << "Table No: " << tableNo
-             << " | Customer: " << customerName
-             << " (" << numCustomers << " Guests)"
-             << " | Waiter: " << waiterName << "\n\n";
-
-        if (items.empty()) {
-            cout << "No food items added to this order yet.\n";
-            return;
-        }
-
-        printOrderTable();
-    }
-
-    void modifyOrder() {
-        displayOrder();
-        if (items.empty()) return;
-
-        cout << "\nEnter Food ID to modify: ";
-        int id = getValidInt();
-
-        for (auto& item : items) {
-            if (item.getFood().getId() == id) {
-                cout << "Enter new quantity: ";
-                int quantity = getValidInt();
-
-                if (quantity <= 0) {
-                    cout << "Invalid quantity! Must be greater than 0.\n";
-                    return;
-                }
-
-                item.setQuantity(quantity);
-                cout << "Order modified successfully!\n";
-                return;
+        do {
+            cout << "Enter Contact Number (10 digits): ";
+            getline(cin, contactNo);
+            if (contactNo.length() < 10) {
+                cout << "Please enter a valid contact number.\n";
             }
-        }
-
-        cout << "Food ID not found!\n";
+        } while (contactNo.length() < 10);
     }
 
-    void removeOrder() {
-        displayOrder();
-        if (items.empty()) return;
+    string getName() const { return name; }
+    string getContactNo() const { return contactNo; }
+};
 
-        cout << "\nEnter Food ID to remove: ";
-        int id = getValidInt();
+class Table {
+private:
+    int tableNumber;
+    int capacity;
+    bool isBooked;
 
-        for (size_t i = 0; i < items.size(); i++) {
-            if (items[i].getFood().getId() == id) {
-                items.erase(items.begin() + i);
-                cout << "\nItem removed successfully!\n";
-                return;
-            }
-        }
+public:
+    Table(int num = 0, int cap = 0) : tableNumber(num), capacity(cap), isBooked(false) {}
 
-        cout << "\nFood ID not found!\n";
-    }
+    int getTableNumber() const { return tableNumber; }
+    int getCapacity() const { return capacity; }
+    bool getIsBooked() const { return isBooked; }
 
-    double calculateTotal() const {
-        double total = 0.0;
-        for (const auto& item : items) {
-            total = total + item;
-        }
-        return total;
-    }
-
-    bool generateBill() {
-        if (items.empty()) {
-            cout << "\nYour order is empty! Add items before generating bill.\n";
-            return false;
-        }
-
-        double subtotal = calculateTotal();
-        double gst = subtotal * 0.05;
-        double grandTotal = subtotal + gst;
-
-        cout << "\n========== TASTECRAFT BILL ==========\n";
-        cout << "Table No:     " << tableNo << "\n";
-        cout << "Customer:     " << customerName << "\n";
-        cout << "No. of Guests:" << numCustomers << "\n";
-        cout << "Served By:    " << waiterName << "\n";
-        cout << "-------------------------------------\n";
-
-        printOrderTable();
-
-        cout << "\nSubtotal:     Rs. " << subtotal;
-        cout << "\nGST (5%):     Rs. " << gst;
-        cout << "\nGrand Total:  Rs. " << grandTotal;
-        cout << "\n=====================================\n";
-
-        saveBill(subtotal, gst, grandTotal);
-
-        items.clear();
-        tableNo = 0;
-        customerName = "";
-        numCustomers = 0;
-        waiterName = "";
-        return true;
-    }
-
-    void saveBill(double subtotal, double gst, double grandTotal) const {
-        ofstream file("RestaurantBill.txt", ios::app);
-
-        if (!file) {
-            cout << "Unable to save bill!\n";
-            return;
-        }
-
-        file << fixed << setprecision(2);
-        file << "\n========== TASTECRAFT BILL ==========\n";
-        file << "Table No: " << tableNo
-             << " | Customer: " << customerName
-             << " (" << numCustomers << " Guests)"
-             << " | Waiter: " << waiterName << "\n";
-
-        for (const auto& item : items) {
-            Food f = item.getFood();
-            file << "Food ID: " << f.getId()
-                 << " | " << f.getName()
-                 << " x " << item.getQuantity()
-                 << " = Rs. " << item.getAmount() << endl;
-        }
-
-        file << "Subtotal:     Rs. " << subtotal << endl;
-        file << "GST (5%):     Rs. " << gst << endl;
-        file << "Grand Total:  Rs. " << grandTotal << endl;
-        file << "=====================================\n";
-
-        file.close();
-        cout << "\nBill saved in RestaurantBill.txt\n";
-    }
+    void book() { isBooked = true; }
+    void release() { isBooked = false; }
 };
 
 class Restaurant {
 private:
-    vector<Food> menu;
+    string restaurantName;
+    vector<MenuItem> menu;
     vector<Table> tables;
-    vector<Waiter> waiters;
-    Order customerOrder;
+    Customer currentCustomer;
+    int bookedTableNo;
+    int partySize;
+    vector<OrderItem> currentOrder;
+    const double GST_RATE = 0.05;
 
-    string assignAvailableWaiter() {
-        for (auto& w : waiters) {
-            if (!w.isBusy) {
-                w.isBusy = true;
-                return w.name;
-            }
-        }
-        return "";
+    void loadMenu() {
+        menu.push_back(MenuItem(1, "Paneer Tikka", "Starter", 240.00));
+        menu.push_back(MenuItem(2, "Veg Spring Rolls", "Starter", 180.00));
+        menu.push_back(MenuItem(3, "Chicken Malai Tikka", "Starter", 310.00));
+        menu.push_back(MenuItem(4, "Butter Chicken", "Main Course", 380.00));
+        menu.push_back(MenuItem(5, "Paneer Butter Masala", "Main Course", 300.00));
+        menu.push_back(MenuItem(6, "Dal Makhani", "Main Course", 250.00));
+        menu.push_back(MenuItem(7, "Garlic Naan", "Bread", 60.00));
+        menu.push_back(MenuItem(8, "Tandoori Roti", "Bread", 35.00));
+        menu.push_back(MenuItem(9, "Veg Hakka Noodles", "Main Course", 220.00));
+        menu.push_back(MenuItem(10, "Cold Coffee", "Beverage", 120.00));
+        menu.push_back(MenuItem(11, "Fresh Lime Soda", "Beverage", 90.00));
+        menu.push_back(MenuItem(12, "Gulab Jamun (2 pcs)", "Dessert", 100.00));
     }
 
-    void releaseTableAndWaiter(int tNo, const string& wName) {
-        for (auto& t : tables) {
-            if (t.getTableNo() == tNo) {
-                t.release();
-                break;
-            }
-        }
-        for (auto& w : waiters) {
-            if (w.name == wName) {
-                w.isBusy = false;
-                break;
-            }
-        }
+    void setupTables() {
+        tables.push_back(Table(1, 2));
+        tables.push_back(Table(2, 2));
+        tables.push_back(Table(3, 4));
+        tables.push_back(Table(4, 4));
+        tables.push_back(Table(5, 6));
+        tables.push_back(Table(6, 8));
+        tables.push_back(Table(7, 10));
     }
 
-    void displayMainMenu() const {
-        cout << "\n====================================\n";
-        cout << "             TASTECRAFT\n";
-        cout << "       RESTAURANT MANAGEMENT\n";
-        cout << "====================================\n";
-        cout << "1. View Veg Menu\n";
-        cout << "2. View Non-Veg Menu\n";
-        cout << "3. View Tables & Waiter Status\n";
-        cout << "4. Book a Table\n";
-        cout << "5. Place Order\n";
-        cout << "6. View Current Order\n";
-        cout << "7. Modify Order\n";
-        cout << "8. Remove Order Item\n";
-        cout << "9. Generate Bill\n";
-        cout << "10. Exit\n";
-        cout << "====================================\n";
+    MenuItem* findMenuItem(int id) {
+        for (auto& item : menu) {
+            if (item.getId() == id) return &item;
+        }
+        return nullptr;
+    }
+
+    string getCurrentDateTime() const {
+        time_t now = time(0);
+        char* dt = ctime(&now);
+        string dateTime(dt);
+        if (!dateTime.empty() && dateTime.back() == '\n') {
+            dateTime.pop_back();
+        }
+        return dateTime;
     }
 
 public:
-    Restaurant() {
-        menu = {
-            Food(1, "Pizza", "Veg", 150),
-            Food(2, "Pasta", "Veg", 120),
-            Food(3, "Burger", "Veg", 80),
-            Food(4, "French Fries", "Veg", 60),
-            Food(5, "Garlic Bread", "Veg", 90),
-            Food(6, "Chicken Curry", "Non-Veg", 180),
-            Food(7, "Egg Curry", "Non-Veg", 120),
-            Food(8, "Mutton Curry", "Non-Veg", 250),
-            Food(9, "Chicken Lollipop", "Non-Veg", 160),
-            Food(10, "Chicken Wings", "Non-Veg", 180),
-            Food(11, "Mutton Bhuna", "Non-Veg", 280),
-            Food(12, "Chicken Bhuna", "Non-Veg", 200)
-        };
-
-        tables = {
-            Table(1, 2),
-            Table(2, 2),
-            Table(3, 4),
-            Table(4, 4),
-            Table(5, 6),
-            Table(6, 6)
-        };
-
-        waiters = {
-            Waiter(1, "Rahul"),
-            Waiter(2, "Priya"),
-            Waiter(3, "Amit"),
-            Waiter(4, "Sneha"),
-            Waiter(5, "Vikram"),
-            Waiter(6, "Neha")
-        };
+    Restaurant(string name) : restaurantName(name), bookedTableNo(-1), partySize(0) {
+        loadMenu();
+        setupTables();
     }
 
-    void displayTables() const {
-        cout << "\n==================== TABLE & WAITER STATUS ====================\n";
-        cout << left << setw(10) << "Table No"
-             << setw(12) << "Capacity"
-             << setw(12) << "Status"
-             << setw(16) << "Customer"
-             << setw(10) << "Guests"
-             << "Assigned Waiter\n";
+    void startSession() {
+        cout << "=========================================================\n";
+        cout << "            WELCOME TO " << restaurantName << "\n";
+        cout << "=========================================================\n";
 
-        for (const auto& t : tables) {
-            cout << left << setw(10) << t.getTableNo()
-                 << setw(12) << (to_string(t.getCapacity()) + " Seats")
-                 << setw(12) << (t.getIsBooked() ? "Booked" : "Available")
-                 << setw(16) << (t.getIsBooked() ? t.getCustomerName() : "-")
-                 << setw(10) << (t.getIsBooked() ? to_string(t.getNumCustomers()) : "-")
-                 << (t.getIsBooked() ? t.getWaiterName() : "-") << endl;
-        }
+        currentCustomer.registerCustomer();
+        bookTable();
+        mainMenu();
     }
 
-    bool bookTable() {
-        if (customerOrder.hasActiveTable()) {
-            cout << "\nTable #" << customerOrder.getTableNo()
-                 << " is already booked for the current order!\n"
-                 << "Please generate the bill first before booking a new table.\n";
-            return true;
-        }
+    void bookTable() {
+        cout << "\n--- Table Booking ---\n";
+        do {
+            cout << "How many people are dining? (1-10): ";
+            if (!(cin >> partySize) || partySize < 1 || partySize > 10) {
+                cout << "Invalid input. Please enter a number between 1 and 10.\n";
+                clearInput();
+                partySize = 0;
+            }
+        } while (partySize == 0);
 
-        displayTables();
+        clearInput();
 
-        cout << "\nEnter Customer Name: ";
-        string custName;
-        getline(cin, custName);
-        while (custName.empty()) {
-            cout << "Name cannot be empty. Enter Customer Name: ";
-            getline(cin, custName);
-        }
-
-        cout << "Enter Number of Customers: ";
-        int numCustomers = getValidInt();
-
-        if (numCustomers <= 0) {
-            cout << "Invalid number of customers!\n";
-            return false;
-        }
-
-        if (numCustomers > 6) {
-            cout << "Sorry! Maximum capacity for a single table is 6 customers.\n";
-            return false;
-        }
-
-        bool anySuitableAvailable = false;
-        for (const auto& t : tables) {
-            if (!t.getIsBooked() && t.getCapacity() >= numCustomers) {
-                anySuitableAvailable = true;
+        int assignedIndex = -1;
+        for (size_t i = 0; i < tables.size(); i++) {
+            if (!tables[i].getIsBooked() && tables[i].getCapacity() >= partySize) {
+                assignedIndex = static_cast<int>(i);
                 break;
             }
         }
 
-        if (!anySuitableAvailable) {
-            cout << "Sorry! No available table can accommodate " << numCustomers << " customers right now.\n";
-            return false;
+        if (assignedIndex != -1) {
+            tables[assignedIndex].book();
+            bookedTableNo = tables[assignedIndex].getTableNumber();
+            cout << "\nTable booked successfully!\n";
+            cout << "Assigned Table No: " << bookedTableNo
+                 << " (Seating Capacity: " << tables[assignedIndex].getCapacity() << ")\n";
+        } else {
+            cout << "\nNo exact single table available for " << partySize << " people. Assigning Lounge Table 0.\n";
+            bookedTableNo = 0;
         }
-
-        cout << "Select Table Number to book: ";
-        int chosenTable = getValidInt();
-
-        for (auto& t : tables) {
-            if (t.getTableNo() == chosenTable) {
-                if (t.getIsBooked()) {
-                    cout << "Table #" << chosenTable << " is already booked!\n";
-                    return false;
-                }
-                if (t.getCapacity() < numCustomers) {
-                    cout << "Table #" << chosenTable << " only has " << t.getCapacity()
-                         << " seats (you need " << numCustomers << ").\n";
-                    return false;
-                }
-
-                string assignedWaiter = assignAvailableWaiter();
-                if (assignedWaiter.empty()) {
-                    cout << "Sorry! No waiter is currently available.\n";
-                    return false;
-                }
-
-                t.book(custName, numCustomers, assignedWaiter);
-                customerOrder.setBookingDetails(chosenTable, custName, numCustomers, assignedWaiter);
-
-                cout << "\n--- Table Booked Successfully! ---\n";
-                cout << "Table No:        #" << chosenTable << "\n";
-                cout << "Customer Name:   " << custName << "\n";
-                cout << "No. of Customers:" << numCustomers << "\n";
-                cout << "Assigned Waiter: " << assignedWaiter << "\n";
-                return true;
-            }
-        }
-
-        cout << "Invalid Table Number!\n";
-        return false;
     }
 
-    void displayMenu(const string& category) const {
-        cout << "\n========== " << category << " MENU ==========\n";
-        cout << left << setw(8) << "ID"
-             << setw(22) << "Food Name"
+    void viewMenu() const {
+        cout << "\n==================== TASTECRAFT MENU ====================\n";
+        cout << left << setw(5) << "ID"
+             << setw(28) << "Item Name"
+             << setw(15) << "Category"
              << "Price\n";
-
+        cout << "---------------------------------------------------------\n";
         for (const auto& item : menu) {
-            if (item.getCategory() == category) {
-                cout << left << setw(8) << item.getId()
-                     << setw(22) << item.getName()
-                     << "Rs. " << item.getPrice() << endl;
-            }
+            cout << item << "\n";
         }
+        cout << "=========================================================\n";
     }
 
     void placeOrder() {
-        if (!customerOrder.hasActiveTable()) {
-            cout << "\nPlease book a table first before placing an order!\n";
-            if (!bookTable()) {
-                return;
+        viewMenu();
+        char more = 'y';
+        while (more == 'y' || more == 'Y') {
+            int id, qty;
+            cout << "\nEnter Menu Item ID to order (0 to finish): ";
+            if (!(cin >> id)) {
+                cout << "Invalid ID.\n";
+                clearInput();
+                continue;
             }
-        }
+            if (id == 0) break;
 
-        int postChoice = 0;
-
-        do {
-            cout << "\nSelect Food Category:\n";
-            cout << "1. Veg\n";
-            cout << "2. Non-Veg\n";
-            cout << "Enter choice: ";
-            int categoryChoice = getValidInt();
-
-            string selectedCategory;
-            if (categoryChoice == 1) {
-                selectedCategory = "Veg";
-            } else if (categoryChoice == 2) {
-                selectedCategory = "Non-Veg";
-            } else {
-                cout << "Invalid category!\n";
+            MenuItem* item = findMenuItem(id);
+            if (!item) {
+                cout << "Item ID not found. Please try again.\n";
                 continue;
             }
 
-            displayMenu(selectedCategory);
+            cout << "Enter quantity for " << item->getName() << ": ";
+            if (!(cin >> qty) || qty <= 0) {
+                cout << "Quantity must be a positive number.\n";
+                clearInput();
+                continue;
+            }
 
-            cout << "\nEnter Food ID: ";
-            int id = getValidInt();
-
+            OrderItem newOrder(*item, qty);
             bool found = false;
-            for (const auto& item : menu) {
-                if (item.getId() == id && item.getCategory() == selectedCategory) {
-                    cout << "Enter Quantity: ";
-                    int quantity = getValidInt();
 
-                    if (quantity <= 0) {
-                        cout << "Invalid quantity! Must be greater than 0.\n";
-                    } else {
-                        customerOrder.addItem(item, quantity);
-                    }
+            for (auto& existing : currentOrder) {
+                if (existing == newOrder) {
+                    existing = existing + newOrder;
                     found = true;
                     break;
                 }
             }
-
             if (!found) {
-                cout << "Invalid Food ID for " << selectedCategory << " menu!\n";
+                currentOrder.push_back(newOrder);
             }
 
-            cout << "\nWhat would you like to do?\n";
-            cout << "1. Add More Items\n";
-            cout << "2. Generate Bill\n";
-            cout << "3. Back to Main Menu\n";
-            cout << "Enter choice: ";
-            postChoice = getValidInt();
-
-        } while (postChoice == 1);
-
-        if (postChoice == 2) {
-            handleBilling();
+            cout << "Added " << qty << " x " << item->getName() << " to your order.\n";
+            cout << "Add another item? (y/n): ";
+            cin >> more;
+            clearInput();
         }
     }
 
-    void handleBilling() {
-        int activeTable = customerOrder.getTableNo();
-        string activeWaiter = customerOrder.getWaiterName();
+    void viewCurrentOrder() const {
+        if (currentOrder.empty()) {
+            cout << "\nYour order is currently empty.\n";
+            return;
+        }
+        cout << "\n------------------- YOUR CURRENT ORDER ------------------\n";
+        cout << left << setw(5) << "ID"
+             << setw(25) << "Item Name"
+             << setw(8) << "Qty"
+             << setw(12) << "Rate"
+             << "Subtotal\n";
+        cout << "---------------------------------------------------------\n";
+        for (const auto& oi : currentOrder) {
+            cout << left << setw(5) << oi.getMenuItem().getId()
+                 << setw(25) << oi.getMenuItem().getName()
+                 << setw(8) << oi.getQuantity()
+                 << setw(12) << fixed << setprecision(2) << oi.getMenuItem().getPrice()
+                 << "Rs. " << oi.getSubtotal() << "\n";
+        }
+        cout << "---------------------------------------------------------\n";
+    }
 
-        if (customerOrder.generateBill()) {
-            releaseTableAndWaiter(activeTable, activeWaiter);
-            cout << "Table #" << activeTable << " and Waiter " << activeWaiter << " are now available.\n";
+    void modifyOrder() {
+        if (currentOrder.empty()) {
+            cout << "\nNo items in your order to modify.\n";
+            return;
+        }
+
+        viewCurrentOrder();
+        int id;
+        cout << "Enter Item ID to modify (0 to cancel): ";
+        if (!(cin >> id) || id == 0) {
+            clearInput();
+            return;
+        }
+
+        for (size_t i = 0; i < currentOrder.size(); i++) {
+            if (currentOrder[i].getMenuItem().getId() == id) {
+                int newQty;
+                cout << "Current quantity of " << currentOrder[i].getMenuItem().getName()
+                     << " is " << currentOrder[i].getQuantity() << ".\n";
+                cout << "Enter new quantity (0 to remove item): ";
+                if (!(cin >> newQty) || newQty < 0) {
+                    cout << "Invalid quantity.\n";
+                    clearInput();
+                    return;
+                }
+
+                if (newQty == 0) {
+                    cout << "Removed " << currentOrder[i].getMenuItem().getName() << " from order.\n";
+                    currentOrder.erase(currentOrder.begin() + i);
+                } else {
+                    currentOrder[i].setQuantity(newQty);
+                    cout << "Quantity updated successfully.\n";
+                }
+                clearInput();
+                return;
+            }
+        }
+        cout << "Item ID not found in your order.\n";
+        clearInput();
+    }
+
+    void generateBill() {
+        if (currentOrder.empty()) {
+            cout << "\nCannot generate bill: No items ordered yet.\n";
+            return;
+        }
+
+        double subtotal = 0.0;
+        for (const auto& oi : currentOrder) {
+            subtotal += oi.getSubtotal();
+        }
+        double gstAmount = subtotal * GST_RATE;
+        double grandTotal = subtotal + gstAmount;
+        string timestamp = getCurrentDateTime();
+
+        string filename = "tastecraft_bill_" + currentCustomer.getContactNo() + ".txt";
+        ofstream file(filename);
+        ofstream logFile("tastecraft_all_bills.txt", ios::app);
+
+        auto printReceipt = [&](ostream& out) {
+            out << "\n=========================================================\n";
+            out << "                       " << restaurantName << "\n";
+            out << "                     Tax Invoice / Bill\n";
+            out << "=========================================================\n";
+            out << "Date & Time : " << timestamp << "\n";
+            out << "Customer    : " << currentCustomer.getName() << "\n";
+            out << "Contact No  : " << currentCustomer.getContactNo() << "\n";
+            out << "Table No    : " << bookedTableNo << " (Party of " << partySize << ")\n";
+            out << "---------------------------------------------------------\n";
+            out << left << setw(26) << "Item"
+                << setw(6) << "Qty"
+                << setw(11) << "Price"
+                << "Amount\n";
+            out << "---------------------------------------------------------\n";
+            for (const auto& oi : currentOrder) {
+                out << left << setw(26) << oi.getMenuItem().getName()
+                    << setw(6) << oi.getQuantity()
+                    << setw(11) << fixed << setprecision(2) << oi.getMenuItem().getPrice()
+                    << "Rs. " << fixed << setprecision(2) << oi.getSubtotal() << "\n";
+            }
+            out << "---------------------------------------------------------\n";
+            out << right << setw(43) << "Subtotal: " << "Rs. " << fixed << setprecision(2) << subtotal << "\n";
+            out << right << setw(43) << "CGST (2.5%): " << "Rs. " << fixed << setprecision(2) << (gstAmount / 2.0) << "\n";
+            out << right << setw(43) << "SGST (2.5%): " << "Rs. " << fixed << setprecision(2) << (gstAmount / 2.0) << "\n";
+            out << right << setw(43) << "Total GST (5%): " << "Rs. " << fixed << setprecision(2) << gstAmount << "\n";
+            out << "---------------------------------------------------------\n";
+            out << right << setw(43) << "GRAND TOTAL: " << "Rs. " << fixed << setprecision(2) << grandTotal << "\n";
+            out << "=========================================================\n";
+            out << "          Thank you for dining at " << restaurantName << "!\n";
+            out << "=========================================================\n";
+        };
+
+        printReceipt(cout);
+
+        if (file.is_open()) {
+            printReceipt(file);
+            file.close();
+            cout << "\n[Saved receipt to '" << filename << "']\n";
+        } else {
+            cout << "\n[Error: Could not save receipt file]\n";
+        }
+
+        if (logFile.is_open()) {
+            printReceipt(logFile);
+            logFile.close();
         }
     }
 
-    void run() {
-        cout << fixed << setprecision(2);
-        int choice;
-
-        // Menu sirf ek baar start mein print hoga
-        displayMainMenu();
-
+    void mainMenu() {
+        int choice = 0;
         do {
-            cout << "\nEnter your choice (0 to show Menu, 10 to Exit): ";
-            choice = getValidInt();
+            cout << "\n--- " << restaurantName << " Main Menu (Table " << bookedTableNo << ") ---\n";
+            cout << "1. View Menu\n";
+            cout << "2. Place Food Order\n";
+            cout << "3. View Current Order\n";
+            cout << "4. Modify Order\n";
+            cout << "5. Generate Bill (with GST & Save to File)\n";
+            cout << "6. Exit\n";
+            cout << "Enter your choice: ";
+
+            if (!(cin >> choice)) {
+                cout << "Invalid input. Please enter a number (1-6).\n";
+                clearInput();
+                continue;
+            }
+            clearInput();
 
             switch (choice) {
-                case 0:
-                    displayMainMenu();
-                    break;
                 case 1:
-                    displayMenu("Veg");
+                    viewMenu();
                     break;
                 case 2:
-                    displayMenu("Non-Veg");
-                    break;
-                case 3:
-                    displayTables();
-                    break;
-                case 4:
-                    bookTable();
-                    break;
-                case 5:
                     placeOrder();
                     break;
+                case 3:
+                    viewCurrentOrder();
+                    break;
+                case 4:
+                    modifyOrder();
+                    break;
+                case 5:
+                    generateBill();
+                    break;
                 case 6:
-                    customerOrder.displayOrder();
-                    break;
-                case 7:
-                    customerOrder.modifyOrder();
-                    break;
-                case 8:
-                    customerOrder.removeOrder();
-                    break;
-                case 9:
-                    handleBilling();
-                    break;
-                case 10:
-                    cout << "\nThank you for visiting TasteCraft!\n";
+                    cout << "\nThank you for visiting " << restaurantName << ", "
+                         << currentCustomer.getName() << "! Have a great day.\n";
                     break;
                 default:
-                    cout << "\nInvalid choice! Enter 0 to view Menu.\n";
+                    cout << "Invalid choice. Please select between 1 and 6.\n";
             }
-
-        } while (choice != 10);
+        } while (choice != 6);
     }
 };
 
 int main() {
-    Restaurant restaurant;
-    restaurant.run();
+    Restaurant tastecraft("Tastecraft");
+    tastecraft.startSession();
     return 0;
 }
